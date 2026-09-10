@@ -1,7 +1,9 @@
 html.touch-layout { scroll-behavior: auto; }
+.touch-layout { --touch-stage-height: 900px; }
 .touch-layout body { touch-action: pan-x pan-y pinch-zoom; }
 .touch-layout .site-nav { right: 0; left: 0; width: 100%; padding-inline: 0; }
 .touch-layout .nav-links { right: 0; left: 0; margin-inline: auto; transform: none; }
+.touch-layout .nav-fluid-hotzone { display: none; }
 .touch-layout #heroMockup,
 .touch-layout #resumeLanyard canvas { pointer-events: none; }
 .touch-layout .project-fan,
@@ -9,3 +11,70 @@ html.touch-layout { scroll-behavior: auto; }
 .touch-layout .about-viewer-scroll { touch-action: pan-x pan-y pinch-zoom; }
 .touch-layout .about-viewer-scroll { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .touch-layout .cover-art { transform: none; }
+
+/* A portrait phone has a very tall layout viewport after the fixed-width
+   scale-down. Keep the artwork on a 1440x900 desktop stage instead of sizing
+   its light, video and centered mockup against that tall mobile dvh. */
+.touch-layout .hero-sticky {
+  height: var(--touch-stage-height);
+  min-height: var(--touch-stage-height);
+  place-items: start center;
+}
+
+.touch-layout .hero {
+  height: calc(var(--touch-stage-height) * 1.65);
+  min-height: calc(var(--touch-stage-height) * 1.65);
+}
+
+.touch-layout .hero-sticky::before {
+  top: 0;
+  width: 1120px;
+  height: 620px;
+  opacity: 0.5;
+  filter: blur(46px);
+}
+
+.touch-layout .mockup-shell {
+  top: 100px;
+  width: 1040px;
+  max-width: calc(100vw - 120px);
+}
+
+.touch-layout .cover-home {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  height: 900px;
+}
+
+.touch-layout .cover-window {
+  height: 900px;
+}
+
+.touch-layout .resume-section {
+  min-height: calc(var(--touch-stage-height) * 1.55);
+  margin-top: calc(var(--touch-stage-height) * -0.48);
+}
+
+.touch-layout .resume-sticky {
+  height: var(--touch-stage-height);
+  min-height: var(--touch-stage-height);
+}
+
+.touch-layout .projects-section,
+.touch-layout .projects-canvas,
+.touch-layout .contact-section,
+.touch-layout .contact-layout {
+  min-height: var(--touch-stage-height);
+}
+
+.touch-layout .site-load-gate {
+  top: 808px;
+  bottom: auto;
+}
+
+.touch-layout .scroll-cue {
+  top: 840px;
+  bottom: auto;
+}

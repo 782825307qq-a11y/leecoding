@@ -537,6 +537,10 @@ function clamp(value, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value));
 }
 
+function storyViewportHeight() {
+  return window.portfolioTouchLayout ? 900 : window.innerHeight;
+}
+
 function smoothstep(start, end, value) {
   const progress = clamp((value - start) / (end - start));
   return progress * progress * (3 - 2 * progress);
@@ -614,7 +618,8 @@ function updateHeroStory() {
   if (!heroSection || !coverHome || !coverWindow) return;
 
   const heroTop = heroSection.offsetTop;
-  const heroTravel = Math.max(1, heroSection.offsetHeight - window.innerHeight);
+  const viewportHeight = storyViewportHeight();
+  const heroTravel = Math.max(1, heroSection.offsetHeight - viewportHeight);
   const targetProgress = clamp((window.scrollY - heroTop) / heroTravel);
   if (targetProgress > 0.01) prepareCoverBackgroundVideo();
   const navShouldCollapse = targetProgress > 0.055;
@@ -644,7 +649,7 @@ function updateHeroStory() {
 
   coverRings.forEach((ring, index) => {
     const entryX = (1 - ringIn) * window.innerWidth * (index === 0 ? 0.24 : 0.19);
-    const entryY = (1 - ringIn) * window.innerHeight * (index === 0 ? -0.08 : 0.1);
+    const entryY = (1 - ringIn) * viewportHeight * (index === 0 ? -0.08 : 0.1);
     ring.style.setProperty("--ring-entry-x", `${entryX}px`);
     ring.style.setProperty("--ring-entry-y", `${entryY}px`);
     ring.style.setProperty("--ring-opacity", String(ringIn * 0.72));
@@ -686,7 +691,7 @@ function scheduleHeroStory() {
 
 function updateChapterWipes() {
   chapterWipeFrame = undefined;
-  const viewportHeight = Math.max(1, window.innerHeight);
+  const viewportHeight = Math.max(1, storyViewportHeight());
 
   chapterWipes.forEach((wipe) => {
     const nextSection = document.querySelector(wipe.dataset.nextSection);
@@ -743,7 +748,7 @@ window.addEventListener("scroll", scheduleHeroStory, { passive: true });
 window.addEventListener("resize", scheduleHeroStory);
 window.addEventListener("pageshow", scheduleHeroStory);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && window.scrollY < window.innerHeight && mockupScreenWasAway) scheduleHeroStory();
+  if (!document.hidden && window.scrollY < storyViewportHeight() && mockupScreenWasAway) scheduleHeroStory();
 });
 window.addEventListener("scroll", scheduleChapterWipes, { passive: true });
 window.addEventListener("resize", scheduleChapterWipes);
@@ -1063,7 +1068,7 @@ function setActiveNavigation(activeIndex) {
 
 function updateActiveNavigation() {
   const sections = [resumeSection, projectsSection, contactSection];
-  const marker = window.innerHeight * 0.36;
+  const marker = storyViewportHeight() * 0.36;
   let activeIndex = -1;
 
   sections.forEach((section, index) => {
