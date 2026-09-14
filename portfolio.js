@@ -4,7 +4,7 @@ const projects = [
     title: "精品就业班 · UI / 工作流",
     label: "精品就业班-UI/工作流",
     image: "./assets/portfolio/figma-directory/employment-workflow-20260902.webp",
-    href: "./case.html?project=employment",
+    href: "./case.html?project=employment&rev=20260914-mobile-return-2",
     status: "live",
     tint: "rgba(221, 225, 255, 0.94)",
   },
@@ -13,7 +13,7 @@ const projects = [
     title: "海豹上岸游记 · 活动体系",
     label: "海豹上岸游记-活动体系",
     image: "./assets/portfolio/figma-directory/seal-campaign-20260902.webp",
-    href: "./seal.html?v=20260906-1",
+    href: "./seal.html?v=20260914-mobile-return-2",
     status: "live",
     tint: "rgba(255, 250, 217, 0.95)",
   },
@@ -22,7 +22,7 @@ const projects = [
     title: "智能音箱 · IP 与成长体系",
     label: "智能音箱-IP与成长体系",
     image: "./assets/portfolio/figma-directory/smart-speaker-growth-20260902.webp",
-    href: "./case.html?project=speaker",
+    href: "./case.html?project=speaker&rev=20260914-mobile-return-2",
     status: "live",
     tint: "rgba(194, 243, 255, 0.98)",
     imagePosition: "center 42%",
@@ -32,7 +32,7 @@ const projects = [
     title: "悟牛 APP · 0 到 1 K12",
     label: "悟牛APP- 0到1K12",
     image: "./assets/portfolio/figma-directory/k12-app-20260902.webp",
-    href: "./case.html?project=wuniu",
+    href: "./case.html?project=wuniu&rev=20260914-mobile-return-2",
     status: "live",
     tint: "rgba(213, 255, 213, 0.97)",
   },
@@ -49,6 +49,7 @@ const navLinksContainer = document.querySelector(".nav-links");
 const sectionNavLinks = [...document.querySelectorAll(".nav-link[data-nav-index]")];
 const mockupShell = document.querySelector("#mockupShell");
 const heroMockup = document.querySelector("#heroMockup");
+const mobileHeroVideo = document.querySelector("#mobileHeroVideo");
 const scrollCue = document.querySelector(".scroll-cue");
 const siteLoadGate = document.querySelector("#siteLoadGate");
 const siteLoadLabel = document.querySelector("#siteLoadLabel");
@@ -118,6 +119,37 @@ const smoothScroller = window.Lenis && !window.portfolioTouchLayout
   : null;
 
 const entryGateMaximumMs = 2800;
+const mobileProjectReturnStateKey = "leeCodingProjectReturn";
+
+function isReturningFromMobileProject() {
+  return Boolean(window.portfolioTouchLayout && history.state?.[mobileProjectReturnStateKey]);
+}
+
+function getMobileProjectReturnSnapshot() {
+  const snapshot = history.state?.[mobileProjectReturnStateKey];
+  if (!window.portfolioTouchLayout || !snapshot) return null;
+  if (snapshot === true) return { scrollY: window.scrollY };
+  return snapshot;
+}
+
+function markMobileProjectReturn() {
+  if (!window.portfolioTouchLayout) return;
+  const currentState = history.state && typeof history.state === "object" ? history.state : {};
+  const snapshot = { scrollY: window.scrollY, hash: location.hash, savedAt: Date.now() };
+  try { sessionStorage.setItem('leeCodingMobileProjectReturn', JSON.stringify(snapshot)); } catch {}
+  history.replaceState({
+    ...currentState,
+    [mobileProjectReturnStateKey]: snapshot,
+  }, "", location.href);
+}
+
+function clearMobileProjectReturn() {
+  try { sessionStorage.removeItem('leeCodingMobileProjectReturn'); } catch {}
+  if (!history.state?.[mobileProjectReturnStateKey]) return;
+  const nextState = { ...history.state };
+  delete nextState[mobileProjectReturnStateKey];
+  history.replaceState(nextState, "", location.href);
+}
 
 function preloadEntryImage(source) {
   return new Promise((resolve) => {
@@ -132,6 +164,16 @@ function preloadEntryImage(source) {
 }
 
 function waitForCoverVideoFrame() {
+  if (window.portfolioTouchLayout) {
+    if (!mobileHeroVideo || mobileHeroVideo.readyState >= 2 || isReturningFromMobileProject()) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      mobileHeroVideo.addEventListener("loadeddata", resolve, { once: true });
+      mobileHeroVideo.addEventListener("canplay", resolve, { once: true });
+      mobileHeroVideo.addEventListener("error", resolve, { once: true });
+    });
+  }
   if (!coverBackgroundVideo || coverBackgroundVideo.readyState >= 2) return Promise.resolve();
   return new Promise((resolve) => {
     const finish = () => resolve();
@@ -335,6 +377,78 @@ function showMockupFallback() {
   prepareCoverBackgroundVideo();
 }
 
+function freezeMobileHeroVideo({ clearReturnState = true } = {}) {
+  if (!window.portfolioTouchLayout || !mobileHeroVideo) return false;
+  mobileHeroVideo.pause();
+  mobileHeroVideo.poster = "./assets/portfolio/mckp/mobile-hero-static.webp?v=20260910-2";
+  const settleAtEnd = () => {
+    if (Number.isFinite(mobileHeroVideo.duration) && mobileHeroVideo.duration > 0) {
+      mobileHeroVideo.currentTime = Math.max(0, mobileHeroVideo.duration - 0.08);
+    }
+  };
+  if (mobileHeroVideo.readyState >= 1) settleAtEnd();
+  else mobileHeroVideo.addEventListener("loadedmetadata", settleAtEnd, { once: true });
+  mockupShell?.setAttribute("data-intro-state", "video-static");
+  if (clearReturnState) clearMobileProjectReturn();
+  return true;
+}
+
+function activateMobileHeroVideo() {
+  if (!window.portfolioTouchLayout || !mobileHeroVideo) return false;
+  window.clearTimeout(mockupLoadTimeout);
+  mockupReady = true;
+  mockupIntroStarted = true;
+  mockupShell?.classList.remove("is-loading", "has-fallback", "is-cut-masked");
+  if (heroMockup) heroMockup.hidden = true;
+  if (mockupFallback) mockupFallback.hidden = true;
+
+  if (isReturningFromMobileProject()) {
+    // Keep the snapshot until pageshow has restored the exact section/scroll
+    // position. Clearing it here races the browser's Back restoration.
+    freezeMobileHeroVideo({ clearReturnState: false });
+    return true;
+  }
+
+  const source = mobileHeroVideo.querySelector("source[data-src]");
+  if (source) {
+    source.src = source.dataset.src;
+    delete source.dataset.src;
+    mobileHeroVideo.load();
+  }
+  mockupShell?.setAttribute("data-intro-state", "video-playing");
+  mobileHeroVideo.addEventListener("ended", () => {
+    mockupShell?.setAttribute("data-intro-state", "video-static");
+  }, { once: true });
+  mobileHeroVideo.play().catch(() => {
+    mockupShell?.setAttribute("data-intro-state", "video-paused");
+  });
+  return true;
+}
+
+function completeMockupIntroImmediately() {
+  if (freezeMobileHeroVideo()) return true;
+  const state = heroMockup?.store?.getState?.();
+  const runtime = state?.undoableParts?.present?.editor ?? state?.editor;
+  const controls = runtime?.controls;
+  if (!controls?.setProgress) return false;
+
+  window.clearTimeout(mockupIntroPrepareTimer);
+  window.clearTimeout(mockupIntroCompletionTimer);
+  window.clearTimeout(mockupCutMaskStartTimer);
+  window.clearTimeout(mockupCutMaskEndTimer);
+  mockupProgressUnsubscribe?.();
+  mockupProgressUnsubscribe = undefined;
+  controls.stop?.();
+  controls.setLoop?.(false);
+  controls.setProgress(1);
+  mockupIntroStarted = true;
+  mockupShell?.classList.remove("is-cut-masked");
+  mockupShell?.setAttribute("data-intro-state", "complete");
+  revealMockup();
+  clearMobileProjectReturn();
+  return true;
+}
+
 function startMockupIntro(controls) {
   if (mockupIntroStarted || !controls?.setProgress || !controls?.play) return false;
   const playbackStore = heroMockup?.store;
@@ -345,17 +459,13 @@ function startMockupIntro(controls) {
     playbackStore?.dispatch?.({ type: "editor/setPlaybackSpeed", payload: speed });
   };
 
+  if (reduceMotion.matches || window.portfolioTouchLayout) {
+    return completeMockupIntroImmediately();
+  }
+
   controls.stop?.();
   controls.setLoop?.(false);
   controls.setProgress(0);
-
-  if (reduceMotion.matches) {
-    controls.setProgress(1);
-    mockupIntroStarted = true;
-    mockupShell?.setAttribute("data-intro-state", "complete");
-    revealMockup();
-    return true;
-  }
 
   if (!controls.play(false)) return false;
 
@@ -524,7 +634,9 @@ retryMockup?.addEventListener("click", () => {
   loadMockupPlayer({ bustCache: true });
 });
 
-if (location.protocol === "http:" || location.protocol === "https:") {
+if (window.portfolioTouchLayout) {
+  activateMobileHeroVideo();
+} else if (location.protocol === "http:" || location.protocol === "https:") {
   prepareLocalMockupRecord();
   loadMockupPlayer();
 } else {
@@ -547,6 +659,10 @@ function smoothstep(start, end, value) {
 }
 
 function prepareCoverBackgroundVideo() {
+  if (window.portfolioTouchLayout) {
+    coverVideoReady = true;
+    return;
+  }
   if (!coverBackgroundVideo || coverVideoReady || coverBackgroundVideo.dataset.requested) return;
   coverBackgroundVideo.dataset.requested = "true";
 
@@ -616,6 +732,18 @@ function restoreMockupRenderer() {
 function updateHeroStory() {
   heroScrollFrame = undefined;
   if (!heroSection || !coverHome || !coverWindow) return;
+
+  if (window.portfolioTouchLayout) {
+    navFluidButton?.classList.remove("is-collapsed", "is-expanded");
+    if (mockupShell) {
+      mockupShell.style.opacity = "1";
+      mockupShell.style.transform = "none";
+    }
+    coverHome.style.opacity = "0";
+    coverHome.style.pointerEvents = "none";
+    if (scrollCue) scrollCue.style.opacity = "0";
+    return;
+  }
 
   const heroTop = heroSection.offsetTop;
   const viewportHeight = storyViewportHeight();
@@ -691,6 +819,24 @@ function scheduleHeroStory() {
 
 function updateChapterWipes() {
   chapterWipeFrame = undefined;
+
+  if (window.portfolioTouchLayout) {
+    chapterWipes.forEach((wipe) => {
+      wipe.style.setProperty("--chapter-wipe-opacity", "0");
+      wipe.style.setProperty("--chapter-wipe-offset", "110%");
+    });
+    resumeSection?.style.setProperty("--resume-exit", "0");
+    resumeSection?.style.setProperty("--resume-shift", "0px");
+    resumeSection?.style.setProperty("--resume-scale", "1");
+    projectsSection?.style.setProperty("--projects-enter", "1");
+    projectsSection?.style.setProperty("--projects-exit", "0");
+    projectsSection?.style.setProperty("--projects-visibility", "1");
+    projectsSection?.style.setProperty("--projects-motion-offset", "0px");
+    contactSection?.style.setProperty("--contact-enter", "1");
+    contactSection?.style.setProperty("--contact-offset", "0px");
+    return;
+  }
+
   const viewportHeight = Math.max(1, storyViewportHeight());
 
   chapterWipes.forEach((wipe) => {
@@ -914,7 +1060,7 @@ function renderProjects() {
     .join("");
 
   updateProjectCards();
-  if (window.location.hash === "#work") {
+  if (window.portfolioTouchLayout || window.location.hash === "#work") {
     projectsIntroPlayed = true;
     projectFan.classList.remove("is-entry-pending", "is-entry-playing");
   }
@@ -943,7 +1089,7 @@ projectFan?.addEventListener("pointerout", (event) => {
   updateProjectCards({ bounce: true });
 });
 
-if (projectsSection && projectFan) {
+if (projectsSection && projectFan && !window.portfolioTouchLayout) {
   const projectsObserver = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) return;
@@ -975,6 +1121,14 @@ if (projectsSection && projectFan) {
 function openProject(project) {
   if (!project?.href || project.status !== "live") {
     showToast("这个项目正在整理中");
+    return;
+  }
+  if (window.portfolioTouchLayout) {
+    markMobileProjectReturn();
+    // Freeze the BFCache snapshot before leaving so returning can never expose
+    // a half-played model frame or replay the cover motion.
+    freezeMobileHeroVideo({ clearReturnState: false });
+    window.location.href = project.href;
     return;
   }
   document.body.classList.add("is-transitioning");
@@ -1040,9 +1194,38 @@ aboutViewer?.addEventListener("close", () => {
 });
 
 window.addEventListener("resize", updateProjectCards);
-window.addEventListener("pageshow", () => {
+window.addEventListener("pageshow", (event) => {
   document.body.classList.remove("is-transitioning");
   pageCurtain?.classList.remove("is-active");
+  if (!window.portfolioTouchLayout) return;
+
+  const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+  const returnSnapshot = getMobileProjectReturnSnapshot();
+  if (!event.persisted && !returnSnapshot && navigationType !== "back_forward") return;
+
+  const savedScrollY = Number(returnSnapshot?.scrollY);
+  const restoreReturnedPosition = () => {
+    if (!Number.isFinite(savedScrollY)) return;
+    window.scrollTo({ top: savedScrollY, left: 0, behavior: "auto" });
+  };
+  // Native scroll restoration can run on either side of pageshow depending on
+  // the browser. Re-assert the saved position across two frames and once after
+  // layout settles so the directory never jumps through another chapter.
+  restoreReturnedPosition();
+  window.requestAnimationFrame(() => {
+    restoreReturnedPosition();
+    window.requestAnimationFrame(restoreReturnedPosition);
+  });
+  window.setTimeout(() => {
+    restoreReturnedPosition();
+    clearMobileProjectReturn();
+  }, 180);
+
+  const settleReturnedMockup = (attempt = 0) => {
+    if (completeMockupIntroImmediately() || attempt >= 20) return;
+    window.setTimeout(() => settleReturnedMockup(attempt + 1), 50);
+  };
+  settleReturnedMockup();
 });
 
 document.querySelectorAll('a[href="#top"]').forEach((link) => {

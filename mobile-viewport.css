@@ -16,22 +16,34 @@ html.touch-layout { scroll-behavior: auto; }
    scale-down. Keep the artwork on a 1440x900 desktop stage instead of sizing
    its light, video and centered mockup against that tall mobile dvh. */
 .touch-layout .hero-sticky {
+  position: relative;
   height: var(--touch-stage-height);
   min-height: var(--touch-stage-height);
+  top: auto;
   place-items: start center;
 }
 
 .touch-layout .hero {
-  height: calc(var(--touch-stage-height) * 1.65);
-  min-height: calc(var(--touch-stage-height) * 1.65);
+  height: var(--touch-stage-height);
+  min-height: var(--touch-stage-height);
+  /* Desktop's dvh-based chapter fade spans the entire scaled phone stage. */
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .touch-layout .hero-sticky::before {
   top: 0;
   width: 1120px;
   height: 620px;
-  opacity: 0.5;
-  filter: blur(46px);
+  background: radial-gradient(
+    ellipse at 50% 34%,
+    rgba(122, 142, 170, 0.34) 0%,
+    rgba(65, 77, 112, 0.24) 34%,
+    rgba(29, 37, 60, 0.12) 54%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  opacity: 1;
+  filter: blur(38px);
 }
 
 .touch-layout .mockup-shell {
@@ -40,12 +52,35 @@ html.touch-layout { scroll-behavior: auto; }
   max-width: calc(100vw - 120px);
 }
 
+.mobile-hero-video {
+  display: none;
+}
+
+.touch-layout .mobile-hero-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+  pointer-events: none;
+}
+
+.touch-layout #heroMockup,
+.touch-layout .mockup-skeleton {
+  display: none !important;
+}
+
+.touch-layout .mockup-shell,
+.touch-layout .mockup-skeleton {
+  transition: none !important;
+}
+
+.touch-layout .mockup-shell::after {
+  display: none;
+}
+
 .touch-layout .cover-home {
-  top: 0;
-  right: 0;
-  bottom: auto;
-  left: 0;
-  height: 900px;
+  display: none;
 }
 
 .touch-layout .cover-window {
@@ -53,20 +88,46 @@ html.touch-layout { scroll-behavior: auto; }
 }
 
 .touch-layout .resume-section {
-  min-height: calc(var(--touch-stage-height) * 1.55);
-  margin-top: calc(var(--touch-stage-height) * -0.48);
+  min-height: 980px;
+  margin-top: 0;
 }
 
 .touch-layout .resume-sticky {
-  height: var(--touch-stage-height);
-  min-height: var(--touch-stage-height);
+  position: relative;
+  height: 980px;
+  min-height: 980px;
+  overflow: hidden;
 }
 
 .touch-layout .projects-section,
-.touch-layout .projects-canvas,
+.touch-layout .projects-canvas {
+  min-height: var(--touch-stage-height);
+}
+
 .touch-layout .contact-section,
 .touch-layout .contact-layout {
-  min-height: var(--touch-stage-height);
+  min-height: 1120px;
+}
+
+.touch-layout .chapter-wipe,
+.touch-layout .chapter-seam {
+  display: none !important;
+}
+
+.touch-layout .resume-layout,
+.touch-layout .resume-sticky > .section-index,
+.touch-layout .projects-canvas,
+.touch-layout .contact-layout {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+.touch-layout .project-fan.is-entry-pending .project-card,
+.touch-layout .project-fan.is-entry-playing .project-card {
+  opacity: var(--opacity, 1);
+  transform: translate(-50%, -50%) translateX(var(--x, 0px)) translateY(var(--y, 0px)) rotate(var(--rotate, 0deg)) scale(var(--scale, 1));
+  transition: none;
 }
 
 .touch-layout .site-load-gate {
@@ -75,6 +136,5 @@ html.touch-layout { scroll-behavior: auto; }
 }
 
 .touch-layout .scroll-cue {
-  top: 840px;
-  bottom: auto;
+  display: none;
 }
