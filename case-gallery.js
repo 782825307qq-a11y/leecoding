@@ -80,6 +80,6 @@ function updateProgress() {
 window.addEventListener("scroll", updateProgress, { passive: true });
 window.addEventListener("resize", updateProgress);
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") window.location.href = "./index.html?rev=20260914-mobile-return-2#work";
+  if (event.key === "Escape") window.location.href = "./index.html?rev=20260915-mobile-blend-1#work";
 });
 updateProgress();

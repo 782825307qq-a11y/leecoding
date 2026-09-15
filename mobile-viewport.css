@@ -1,7 +1,21 @@
 html.touch-layout { scroll-behavior: auto; }
 .touch-layout { --touch-stage-height: 900px; }
 .touch-layout body { touch-action: pan-x pan-y pinch-zoom; }
-.touch-layout .site-nav { right: 0; left: 0; width: 100%; padding-inline: 0; }
+.touch-layout .site-nav {
+  right: 0;
+  left: 0;
+  width: 100%;
+  padding-inline: 0;
+  z-index: 300;
+  background: transparent;
+  transform: none;
+}
+.touch-layout .liquid-glass-nav-portal-base { z-index: 299; }
+.touch-layout .liquid-glass-nav-surface {
+  background: rgba(14, 20, 32, 0.86);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
 .touch-layout .nav-links { right: 0; left: 0; margin-inline: auto; transform: none; }
 .touch-layout .nav-fluid-hotzone { display: none; }
 .touch-layout #heroMockup,
@@ -42,7 +56,7 @@ html.touch-layout { scroll-behavior: auto; }
     rgba(29, 37, 60, 0.12) 54%,
     rgba(0, 0, 0, 0) 72%
   );
-  opacity: 1;
+  opacity: 0.45;
   filter: blur(38px);
 }
 
@@ -50,6 +64,38 @@ html.touch-layout { scroll-behavior: auto; }
   top: 100px;
   width: 1040px;
   max-width: calc(100vw - 120px);
+  background: transparent;
+  /* Feather only the empty frame margin, never the laptop screen. The MP4
+     has an opaque black matte; a transparent wrapper alone cannot remove it. */
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 36px, #000 calc(100% - 40px), transparent), linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 36px, #000 calc(100% - 40px), transparent), linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* The light belongs to the 1440x900 hero, not the phone's tall scaled viewport.
+   Fade the light itself, leaving the hero/video at their original brightness. */
+.touch-layout #sideRaysRoot {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--touch-stage-height);
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 15%, transparent 76%);
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 15%, transparent 76%);
+}
+
+.touch-layout .site-side-rays {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(1120px, 100%);
+  height: var(--touch-stage-height);
+  transform: translateX(-50%);
+  opacity: 0.32;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 100px, #000 calc(100% - 100px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 100px, #000 calc(100% - 100px), transparent);
 }
 
 .mobile-hero-video {
@@ -90,6 +136,12 @@ html.touch-layout { scroll-behavior: auto; }
 .touch-layout .resume-section {
   min-height: 980px;
   margin-top: 0;
+  background: linear-gradient(180deg, #000, #040b18 200px);
+}
+
+/* Shared underpaint prevents subpixel seams when the 1440px layout is scaled. */
+.touch-layout body > .portfolio-home {
+  background: linear-gradient(180deg, #000 var(--touch-stage-height), #040b18 calc(var(--touch-stage-height) + 200px));
 }
 
 .touch-layout .resume-sticky {
@@ -97,6 +149,35 @@ html.touch-layout { scroll-behavior: auto; }
   height: 980px;
   min-height: 980px;
   overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, #000, #040b18 200px);
+}
+
+/* Static background-only feathering: adjacent modules share the same edge
+   colour. Do not mask text/portraits or re-enable chapter scroll transitions. */
+.touch-layout .resume-sticky::before,
+.touch-layout .projects-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 1;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 160px, #000 calc(100% - 160px), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 160px, #000 calc(100% - 160px), transparent);
+}
+
+.touch-layout .resume-sticky::before {
+  background: url("./assets/portfolio/resume-background-20260903.webp") center / cover no-repeat;
+}
+
+.touch-layout .projects-section { background: #040b18; }
+.touch-layout .projects-section::before {
+  background: url("./assets/portfolio/directory-background-20260903.webp") center / cover no-repeat;
+}
+.touch-layout .projects-section::after { display: none; }
+.touch-layout .contact-section {
+  background: linear-gradient(180deg, #040b18, #000 200px);
 }
 
 .touch-layout .projects-section,
