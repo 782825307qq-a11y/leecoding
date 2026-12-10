@@ -578,7 +578,8 @@ if (window.portfolioTouchLayout) {
       nearHero.disconnect();
       startModel();
     });
-    nearHero.observe(mockupShell);
+    // Fragment scrolling settles after the parser has laid out the destination.
+    window.addEventListener("pageshow", () => nearHero.observe(mockupShell), { once: true });
   } else {
     startModel();
   }
