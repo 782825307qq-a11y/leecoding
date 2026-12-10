@@ -7,17 +7,13 @@
     <meta name="description" content="李昊宇，AI 产品经理。2 年 AI 产品、2 年体验设计经历，作品涵盖 AI 语音学习硬件、智能导学与体验设计。" />
     <title>李昊宇｜AI 产品经理 · 个人作品集</title>
     <link rel="icon" href="./assets/portfolio/navigation/project.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./portfolio.css?v=20261210-entry" />
-    <link rel="stylesheet" href="./assets/portfolio/vendor/lenis.css?v=1.3.26" />
-    <link rel="stylesheet" href="./pixel-swap-transition.css?v=20260820-1" />
-    <link rel="stylesheet" href="./assets/portfolio/lanyard-island/lanyard.css?v=20260901-12" />
-    <link rel="stylesheet" href="./nav-overrides.css?v=20260906-5" />
-    <link rel="stylesheet" href="./mobile-viewport.css?v=20260915-mobile-blend-1" />
     <link rel="preload" as="image" fetchpriority="high" href="./assets/portfolio/mckp/mobile-hero-poster.webp?v=20260910-2" />
     <script src="./mobile-viewport.js?v=20260914-mobile-return-2"></script>
     <template id="modelPreloads">
       <link rel="preload" href="./assets/portfolio/mckp/scene.glb" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
       <link rel="preload" href="./assets/portfolio/mckp/mckp-player.js?v=20261210-screen" as="script" fetchpriority="high" media="(pointer: fine)" />
+      <link rel="preload" href="/assets/portfolio/mckp/draco/draco_wasm_wrapper.js" as="fetch" crossorigin="anonymous" fetchpriority="low" media="(pointer: fine)" />
+      <link rel="preload" href="/assets/portfolio/mckp/draco/draco_decoder.wasm" as="fetch" crossorigin="anonymous" fetchpriority="low" media="(pointer: fine)" />
       <link rel="preload" href="./assets/portfolio/mckp/scene.json?v=20260907-lossless-2" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
     </template>
     <script>
@@ -25,6 +21,12 @@
         document.head.append(document.getElementById("modelPreloads").content);
       }
     </script>
+    <link rel="stylesheet" href="./portfolio.css?v=20261210-entry" />
+    <link rel="stylesheet" href="./assets/portfolio/vendor/lenis.css?v=1.3.26" />
+    <link rel="stylesheet" href="./pixel-swap-transition.css?v=20260820-1" />
+    <link rel="stylesheet" href="./assets/portfolio/lanyard-island/lanyard.css?v=20260901-12" />
+    <link rel="stylesheet" href="./nav-overrides.css?v=20260906-5" />
+    <link rel="stylesheet" href="./mobile-viewport.css?v=20260915-mobile-blend-1" />
   </head>
   <body>
     <a class="skip-link" href="#profile">跳至主要内容</a>
@@ -76,7 +78,7 @@
               <source data-src="./assets/portfolio/mckp/mobile-hero-model.mp4?v=20260910-2" type="video/mp4" />
             </video>
             <script>
-              if (window.portfolioTouchLayout && !history.state?.leeCodingProjectReturn) {
+              if (window.portfolioTouchLayout && !["#profile", "#work", "#contact"].includes(location.hash) && !history.state?.leeCodingProjectReturn) {
                 const intro = document.getElementById("mobileHeroVideo");
                 const source = intro.querySelector("source");
                 source.src = source.dataset.src;

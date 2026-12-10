@@ -688,6 +688,10 @@ video {
   letter-spacing: 0.09em;
 }
 
+.hero.is-past-cover .hero-sticky {
+  visibility: hidden;
+}
+
 .site-load-gate {
   position: absolute;
   bottom: 26px;

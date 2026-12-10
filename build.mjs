@@ -11,6 +11,27 @@ function localText(url) {
   return readFileSync(url.split("?")[0], "utf8");
 }
 
+const revisions = new Map();
+function versionAsset(path) {
+  if (!revisions.has(path)) {
+    revisions.set(path, createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12));
+  }
+  return path + "?rev=" + revisions.get(path);
+}
+
+const galleryHash = createHash("sha256");
+for (const path of readdirSync("assets/portfolio/cases", { recursive: true }).filter(path => path.endsWith(".jpg")).sort()) {
+  galleryHash.update(path).update(readFileSync(join("assets/portfolio/cases", path)));
+}
+const galleryRevision = "?rev=" + galleryHash.digest("hex").slice(0, 12);
+
+function versionMedia(text) {
+  return text.replaceAll("?v=20260906-hq", galleryRevision).replace(
+    /(\.\/assets\/(?:scenes|seal|static-ui|portfolio\/figma-directory)\/[\w./-]+\.(?:mp4|webp|png)|\.\/assets\/portfolio\/mckp\/mobile-hero-[\w-]+\.(?:mp4|webp)|\.\/assets\/portfolio\/(?:mckp\/(?:mckp-player\.js|scene\.json)|fonts\/inter\/inter\.css)|\.\/assets\/portfolio\/about-work-[\w-]+\.jpg)(?:\?v=[\w-]+)?/g,
+    (url, path) => versionAsset(path),
+  );
+}
+
 for (const file of readdirSync(".")) {
   if (/\.(css|js)$/.test(file)) cpSync(file, join(output, file));
   if (!file.endsWith(".html")) continue;
@@ -27,21 +48,12 @@ for (const file of readdirSync(".")) {
   }
   const deferred = [...html.matchAll(/<script defer src="(\.\/[^"]+)"><\/script>/g)];
   if (deferred.length) {
-    const code = deferred.map(match => localText(match[1])).join("\n;\n");
+    const code = versionMedia(deferred.map(match => localText(match[1])).join("\n;\n"));
     const hash = createHash("sha256").update(code).digest("hex").slice(0, 16);
     const name = "compiled/" + hash + ".js";
     writeFileSync(join(output, name), code);
     html = html.replace(deferred[0][0], '<script defer src="./' + name + '"></script>');
     for (const match of deferred.slice(1)) html = html.replace(match[0], "");
   }
-  if (file === "seal.html") {
-    const revisions = new Map();
-    html = html.replace(/\.\/assets\/seal\/animated\/[a-z-]+\.webp/g, path => {
-      if (!revisions.has(path)) {
-        revisions.set(path, createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12));
-      }
-      return path + "?rev=" + revisions.get(path);
-    });
-  }
-  writeFileSync(join(output, file), html);
+  writeFileSync(join(output, file), versionMedia(html));
 }

@@ -567,21 +567,23 @@ retryMockup?.addEventListener("click", () => {
   loadMockupPlayer({ bustCache: true });
 });
 
-if (window.portfolioTouchLayout) {
-  activateMobileHeroVideo();
-} else if (location.protocol === "http:" || location.protocol === "https:") {
+if (window.portfolioTouchLayout || location.protocol === "http:" || location.protocol === "https:") {
   const startModel = () => {
+    if (window.portfolioTouchLayout) return activateMobileHeroVideo();
     prepareLocalMockupRecord();
     loadMockupPlayer();
   };
-  if (["#profile", "#work", "#contact"].includes(location.hash)) {
-    const nearHero = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      nearHero.disconnect();
+  if (["#profile", "#work", "#contact"].includes(location.hash) && !isReturningFromMobileProject()) {
+    // The sticky player can overlap the profile even after its animation is offscreen.
+    const startOnReturn = () => {
+      if (window.scrollY > storyViewportHeight() / 2) return;
+      window.removeEventListener("scroll", startOnReturn);
       startModel();
-    });
-    // Fragment scrolling settles after the parser has laid out the destination.
-    window.addEventListener("pageshow", () => nearHero.observe(mockupShell), { once: true });
+    };
+    window.addEventListener("pageshow", () => {
+      window.addEventListener("scroll", startOnReturn, { passive: true });
+      requestAnimationFrame(startOnReturn);
+    }, { once: true });
   } else {
     startModel();
   }
@@ -697,6 +699,7 @@ function updateHeroStory() {
   }
 
   const viewportHeight = storyViewportHeight();
+  heroSection.classList.toggle("is-past-cover", window.scrollY + 1 >= sectionPositions.get(resumeSection).top);
   const targetProgress = clamp((window.scrollY - heroStart) / heroTravel);
   if (targetProgress > 0.01 && window.scrollY < heroStart + heroTravel + viewportHeight) prepareCoverBackgroundVideo();
   const navShouldCollapse = targetProgress > 0.055;

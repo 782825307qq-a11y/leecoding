@@ -48,7 +48,7 @@
       ]
     },
     {
-      "source": "/assets/seal/animated/:file*",
+      "source": "/assets/:file*",
       "has": [
         {
           "type": "query",
