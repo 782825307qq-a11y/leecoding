@@ -3,26 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script src="./mobile-viewport.js?v=20260914-mobile-return-2"></script>
-    <script>
-      const returningFromMobileProject = Boolean(history.state?.leeCodingProjectReturn);
-      if (!returningFromMobileProject && (!location.hash || location.hash === "#top" || location.hash === "#cover")) {
-        document.documentElement.classList.add("site-loading");
-      }
-    </script>
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="李昊宇，UI、AI 与视觉设计师个人作品集。" />
     <title>李昊宇｜UI · AI · Visual Designer</title>
     <link rel="icon" href="./assets/portfolio/navigation/project.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./portfolio.css?v=20260910-loading-3" />
+    <link rel="stylesheet" href="./portfolio.css?v=20261210-entry" />
     <link rel="stylesheet" href="./assets/portfolio/vendor/lenis.css?v=1.3.26" />
-    <link rel="preload" href="./assets/portfolio/mckp/scene.glb" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
-    <link rel="preload" href="./assets/portfolio/mckp/mckp-player.js?v=20260826-1" as="script" fetchpriority="high" media="(pointer: fine)" />
-    <link rel="preload" href="./assets/portfolio/mckp/scene.json?v=20260907-lossless-2" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
     <link rel="stylesheet" href="./pixel-swap-transition.css?v=20260820-1" />
     <link rel="stylesheet" href="./assets/portfolio/lanyard-island/lanyard.css?v=20260901-12" />
     <link rel="stylesheet" href="./nav-overrides.css?v=20260906-5" />
-      <link rel="stylesheet" href="./mobile-viewport.css?v=20260915-mobile-blend-1" />
+    <link rel="stylesheet" href="./mobile-viewport.css?v=20260915-mobile-blend-1" />
+    <link rel="preload" as="image" fetchpriority="high" href="./assets/portfolio/mckp/mobile-hero-poster.webp?v=20260910-2" />
+    <link rel="preload" href="./assets/portfolio/mckp/scene.glb" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
+    <link rel="preload" href="./assets/portfolio/mckp/mckp-player.js?v=20260826-1" as="script" fetchpriority="high" media="(pointer: fine)" />
+    <link rel="preload" href="./assets/portfolio/mckp/scene.json?v=20260907-lossless-2" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
+    <script src="./mobile-viewport.js?v=20260914-mobile-return-2"></script>
   </head>
   <body>
     <a class="skip-link" href="#profile">跳至主要内容</a>
@@ -74,6 +69,7 @@
               <source data-src="./assets/portfolio/mckp/mobile-hero-model.mp4?v=20260910-2" type="video/mp4" />
             </video>
             <div class="mockup-skeleton" aria-hidden="true">
+              <img class="mockup-poster" src="./assets/portfolio/mckp/mobile-hero-poster.webp?v=20260910-2" alt="" />
               <span class="skeleton-screen"></span>
               <span class="skeleton-base"></span>
               <span class="skeleton-hinge"></span>
@@ -113,11 +109,11 @@
             </header>
             <div class="cover-window" id="coverWindow">
               <div class="cover-art" id="coverArt">
-                <img class="cover-title-image" fetchpriority="low" decoding="async" src="./assets/portfolio/cover-title-20260903.webp" alt="UI 与 AI 设计进化录" />
+                <img class="cover-title-image" fetchpriority="low" decoding="async" data-src="./assets/portfolio/cover-title-20260903.webp" alt="UI 与 AI 设计进化录" />
                 <span class="cover-sheen" aria-hidden="true"></span>
               </div>
-              <img class="cover-ring cover-ring--top" fetchpriority="low" decoding="async" src="./assets/portfolio/cover-ring-20260903.webp" alt="" aria-hidden="true" />
-              <img class="cover-ring cover-ring--bottom" fetchpriority="low" decoding="async" src="./assets/portfolio/cover-ring-20260903.webp" alt="" aria-hidden="true" />
+              <img class="cover-ring cover-ring--top" fetchpriority="low" decoding="async" data-src="./assets/portfolio/cover-ring-20260903.webp" alt="" aria-hidden="true" />
+              <img class="cover-ring cover-ring--bottom" fetchpriority="low" decoding="async" data-src="./assets/portfolio/cover-ring-20260903.webp" alt="" aria-hidden="true" />
             </div>
             <footer class="cover-home-footer">
               <span>PORTFOLIO / 2023—2026</span>
@@ -125,13 +121,8 @@
             </footer>
           </section>
 
-          <div class="site-load-gate" id="siteLoadGate" role="status" aria-live="polite">
-            <div class="site-load-gate__copy">
-              <span id="siteLoadLabel">正在准备作品集 · 预计约 3 秒</span>
-              <strong id="siteLoadPercent">0%</strong>
-            </div>
-            <span class="site-load-gate__track" aria-hidden="true"><i id="siteLoadProgress"></i></span>
-            <small id="siteLoadHint">基础内容就绪后即可向下浏览</small>
+          <div class="site-load-gate" role="status" aria-live="polite">
+            <span>正在载入交互封面 · 可直接向下浏览</span>
           </div>
           <a class="scroll-cue" href="#cover"><span>SCROLL TO ENTER</span><i aria-hidden="true"></i></a>
         </div>
@@ -249,7 +240,7 @@
                     <i></i>
                   </span>
                   <span class="contact-wechat-qr" aria-hidden="true">
-                    <img src="./assets/portfolio/contact-figma/wechat-qr.webp" alt="" />
+                    <img loading="lazy" src="./assets/portfolio/contact-figma/wechat-qr.webp" alt="" />
                   </span>
                 </span>
                 <span class="contact-item-copy"><strong>B_Leeve</strong><small>wechat</small></span>
@@ -280,11 +271,11 @@
     <div class="page-curtain" id="pageCurtain" aria-hidden="true"></div>
     <div id="sideRaysRoot" aria-hidden="true"></div>
     <p class="toast" id="toast" role="status" aria-live="polite"></p>
-    <script src="./assets/portfolio/vendor/lenis.min.js?v=1.3.26"></script>
-    <script src="./assets/portfolio/vendor/gsap.min.js?v=3.15.0"></script>
-    <script src="./deferred-media.js?v=20260907-lossless-1"></script>
-    <script src="./portfolio.js?v=20260915-mobile-blend-1"></script>
-    <script src="./pixel-swap-transition.js?v=20260820-1"></script>
+    <script defer src="./assets/portfolio/vendor/lenis.min.js?v=1.3.26"></script>
+    <script defer src="./assets/portfolio/vendor/gsap.min.js?v=3.15.0"></script>
+    <script defer src="./deferred-media.js?v=20260907-lossless-1"></script>
+    <script defer src="./portfolio.js?v=20261210-entry"></script>
+    <script defer src="./pixel-swap-transition.js?v=20260820-1"></script>
     <script type="module" src="./assets/portfolio/lanyard-island/lanyard-20260908.js"></script>
   </body>
 </html>

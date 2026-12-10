@@ -48,14 +48,9 @@ const navFluidHotzone = document.querySelector(".nav-fluid-hotzone");
 const navLinksContainer = document.querySelector(".nav-links");
 const sectionNavLinks = [...document.querySelectorAll(".nav-link[data-nav-index]")];
 const mockupShell = document.querySelector("#mockupShell");
-const heroMockup = document.querySelector("#heroMockup");
+let heroMockup = document.querySelector("#heroMockup");
 const mobileHeroVideo = document.querySelector("#mobileHeroVideo");
 const scrollCue = document.querySelector(".scroll-cue");
-const siteLoadGate = document.querySelector("#siteLoadGate");
-const siteLoadLabel = document.querySelector("#siteLoadLabel");
-const siteLoadPercent = document.querySelector("#siteLoadPercent");
-const siteLoadProgress = document.querySelector("#siteLoadProgress");
-const siteLoadHint = document.querySelector("#siteLoadHint");
 const coverHome = document.querySelector("#coverHome");
 const coverWindow = document.querySelector("#coverWindow");
 const coverArt = document.querySelector("#coverArt");
@@ -118,7 +113,6 @@ const smoothScroller = window.Lenis && !window.portfolioTouchLayout
     })
   : null;
 
-const entryGateMaximumMs = 2800;
 const mobileProjectReturnStateKey = "leeCodingProjectReturn";
 
 function isReturningFromMobileProject() {
@@ -149,110 +143,6 @@ function clearMobileProjectReturn() {
   const nextState = { ...history.state };
   delete nextState[mobileProjectReturnStateKey];
   history.replaceState(nextState, "", location.href);
-}
-
-function preloadEntryImage(source) {
-  return new Promise((resolve) => {
-    const image = new Image();
-    const finish = () => resolve(source);
-    image.addEventListener("load", finish, { once: true });
-    image.addEventListener("error", finish, { once: true });
-    image.decoding = "async";
-    image.src = source;
-    if (image.complete) finish();
-  });
-}
-
-function waitForCoverVideoFrame() {
-  if (window.portfolioTouchLayout) {
-    if (!mobileHeroVideo || mobileHeroVideo.readyState >= 2 || isReturningFromMobileProject()) {
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => {
-      mobileHeroVideo.addEventListener("loadeddata", resolve, { once: true });
-      mobileHeroVideo.addEventListener("canplay", resolve, { once: true });
-      mobileHeroVideo.addEventListener("error", resolve, { once: true });
-    });
-  }
-  if (!coverBackgroundVideo || coverBackgroundVideo.readyState >= 2) return Promise.resolve();
-  return new Promise((resolve) => {
-    const finish = () => resolve();
-    coverBackgroundVideo.addEventListener("loadeddata", finish, { once: true });
-    coverBackgroundVideo.addEventListener("canplay", finish, { once: true });
-    coverBackgroundVideo.addEventListener("error", finish, { once: true });
-    prepareCoverBackgroundVideo();
-  });
-}
-
-function updateEntryGateProgress(value) {
-  const rounded = Math.max(0, Math.min(100, Math.round(value)));
-  if (siteLoadPercent) siteLoadPercent.textContent = `${rounded}%`;
-  if (siteLoadProgress) siteLoadProgress.style.transform = `scaleX(${rounded / 100})`;
-}
-
-async function startEntryGate() {
-  const shouldGate = document.documentElement.classList.contains("site-loading");
-  if (!siteLoadGate || !shouldGate) {
-    if (siteLoadGate) siteLoadGate.hidden = true;
-    document.documentElement.classList.remove("site-loading");
-    return;
-  }
-
-  document.body.setAttribute("aria-busy", "true");
-  smoothScroller?.stop();
-  window.scrollTo(0, 0);
-  prepareCoverBackgroundVideo();
-
-  const imageSources = [
-    "./assets/portfolio/cover-title-20260903.webp",
-    "./assets/portfolio/cover-ring-20260903.webp",
-    "./assets/portfolio/resume-background-20260903.webp",
-    "./assets/portfolio/resume-glow.webp",
-    "./assets/portfolio/directory-background-20260903.webp",
-    ...projects.map((project) => project.image),
-  ];
-  const tasks = [...new Set(imageSources)].map(preloadEntryImage);
-  tasks.unshift(waitForCoverVideoFrame());
-
-  let settled = 0;
-  let reachedStandard = false;
-  const startedAt = performance.now();
-  const trackedTasks = tasks.map((task) => Promise.resolve(task).finally(() => {
-    settled += 1;
-  }));
-  const allEssentials = Promise.allSettled(trackedTasks).then(() => {
-    reachedStandard = true;
-  });
-  const minimumDisplay = new Promise((resolve) => window.setTimeout(resolve, 620));
-  const deadline = new Promise((resolve) => window.setTimeout(resolve, entryGateMaximumMs));
-
-  const progressTimer = window.setInterval(() => {
-    const elapsedRatio = Math.min(1, (performance.now() - startedAt) / entryGateMaximumMs);
-    const resourceRatio = settled / Math.max(1, tasks.length);
-    updateEntryGateProgress(Math.min(94, Math.max(elapsedRatio * 76, resourceRatio * 92)));
-    if (elapsedRatio > 0.72 && siteLoadHint) siteLoadHint.textContent = "高清内容正在后台继续准备";
-  }, 70);
-
-  await Promise.all([Promise.race([allEssentials, deadline]), minimumDisplay]);
-  window.clearInterval(progressTimer);
-  updateEntryGateProgress(100);
-  if (siteLoadLabel) {
-    siteLoadLabel.textContent = reachedStandard ? "加载完成 · 可以向下浏览" : "基础内容已就绪 · 可以向下浏览";
-  }
-  if (siteLoadHint) {
-    siteLoadHint.textContent = reachedStandard ? "作品集已准备完成" : "其余高清内容将在后台继续加载";
-  }
-
-  window.setTimeout(() => {
-    document.documentElement.classList.remove("site-loading");
-    document.documentElement.classList.add("site-ready");
-    document.body.removeAttribute("aria-busy");
-    smoothScroller?.start();
-    siteLoadGate.classList.add("is-complete");
-    window.setTimeout(() => {
-      siteLoadGate.hidden = true;
-    }, 650);
-  }, 100);
 }
 
 function showToast(message) {
@@ -366,7 +256,6 @@ function revealMockup() {
   mockupReady = true;
   mockupFallback.hidden = true;
   mockupShell.classList.remove("is-loading", "has-fallback");
-  prepareCoverBackgroundVideo();
 }
 
 function showMockupFallback() {
@@ -374,7 +263,6 @@ function showMockupFallback() {
   mockupShell.classList.add("has-fallback");
   mockupShell.classList.remove("is-loading");
   mockupFallback.hidden = false;
-  prepareCoverBackgroundVideo();
 }
 
 function freezeMobileHeroVideo({ clearReturnState = true } = {}) {
@@ -532,7 +420,7 @@ function enforceMockupInteraction() {
     mockupIntroPrepareTimer = window.setTimeout(attemptStart, 180);
   }
 
-  if (store && scene?.trigger?.type !== "manual") {
+  if (scene?.trigger && scene.trigger.type !== "manual") {
     store.dispatch({ type: "editor/setTrigger", payload: { type: "manual" } });
   }
 
@@ -566,13 +454,14 @@ function configureMockupInteraction() {
 
   const connect = () => {
     const store = heroMockup?.store;
-    if (!store?.subscribe || !enforceMockupInteraction()) {
+    if (!store?.subscribe) {
       attempts += 1;
       if (attempts < 80) window.setTimeout(connect, 100);
       return;
     }
 
     mockupStoreUnsubscribe?.();
+    enforceMockupInteraction();
     mockupStoreUnsubscribe = store.subscribe(enforceMockupInteraction);
   };
 
@@ -609,9 +498,12 @@ function prepareLocalMockupRecord() {
   window.__MOCKUP_RECORDS__ = window.__MOCKUP_RECORDS__ || {};
   if (window.__MOCKUP_RECORDS__[heroMockupId]) return;
 
-  window.__MOCKUP_RECORDS__[heroMockupId] = fetch(localMockupRecordUrl, { cache: "force-cache" }).then((response) => {
+  window.__MOCKUP_RECORDS__[heroMockupId] = fetch(localMockupRecordUrl).then((response) => {
     if (!response.ok) throw new Error(`本地 3D 场景配置加载失败：${response.status}`);
     return response.json();
+  }).catch(() => {
+    showMockupFallback();
+    return null;
   });
 }
 
@@ -631,6 +523,16 @@ function loadMockupPlayer({ bustCache = false } = {}) {
 }
 
 retryMockup?.addEventListener("click", () => {
+  if (heroMockup && heroMockupId) {
+    delete window.__MOCKUP_RECORDS__?.[heroMockupId];
+    prepareLocalMockupRecord();
+    if (customElements.get("mockup-player")) {
+      mockupStoreUnsubscribe?.();
+      const replacement = heroMockup.cloneNode(false);
+      heroMockup.replaceWith(replacement);
+      heroMockup = replacement;
+    }
+  }
   loadMockupPlayer({ bustCache: true });
 });
 
@@ -665,6 +567,11 @@ function prepareCoverBackgroundVideo() {
   }
   if (!coverBackgroundVideo || coverVideoReady || coverBackgroundVideo.dataset.requested) return;
   coverBackgroundVideo.dataset.requested = "true";
+  coverHome.classList.add("is-prepared");
+  coverHome.querySelectorAll("img[data-src]").forEach((image) => {
+    image.src = image.dataset.src;
+    image.removeAttribute("data-src");
+  });
 
   const markReady = () => {
     coverVideoReady = true;
@@ -1331,7 +1238,14 @@ if (contactVideo) {
 }
 
 renderProjects();
-startEntryGate();
+const sectionArtObserver = new IntersectionObserver((entries, observer) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add("is-prepared");
+    observer.unobserve(entry.target);
+  }
+}, { rootMargin: "360px 0px" });
+[resumeSection, projectsSection].forEach((section) => sectionArtObserver.observe(section));
 updatePlaybackButton();
 updateSoundButton();
 updateActiveNavigation();

@@ -170,11 +170,15 @@ function startLoadingSequence() {
     setLoadingProgress(progress);
   }, 90);
 
-  Promise.all([waitForVideoReady(padVideo), waitForVideoReady(phoneVideo), waitForSealReady()]).then(async () => {
+  const ready = Promise.all([waitForVideoReady(padVideo), waitForVideoReady(phoneVideo), waitForSealReady()]);
+  let timeout;
+  const deadline = new Promise((resolve) => { timeout = window.setTimeout(resolve, 3000); });
+  Promise.race([ready, deadline]).then(async () => {
+    window.clearTimeout(timeout);
     await waitForDeviceCompositionReady();
     window.clearInterval(progressTimer);
     setLoadingProgress(100);
-    window.setTimeout(() => loadingScreen.classList.add("is-leaving"), 320);
+    loadingScreen.classList.add("is-leaving");
   });
 }
 
@@ -229,8 +233,9 @@ function setScene(index) {
   sceneName.textContent = scene.name;
 
   [padVideo, phoneVideo].forEach((video) => {
-    video.pause();
     const source = video.querySelector("source");
+    if (source?.getAttribute("src") === scene.src) return;
+    video.pause();
     if (source) {
       source.src = scene.src;
     } else {
