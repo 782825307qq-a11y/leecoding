@@ -98,7 +98,7 @@ const togglePlayback = document.querySelector("#togglePlayback");
 const toggleSound = document.querySelector("#toggleSound");
 const heroMockupId = heroMockup?.getAttribute("mockup-id");
 const localMockupRecordUrl = "./assets/portfolio/mckp/scene.json?v=20260907-lossless-2";
-const localMockupPlayerUrl = "./assets/portfolio/mckp/mckp-player.js?v=20260826-1";
+const localMockupPlayerUrl = "./assets/portfolio/mckp/mckp-player.js?v=20261210-screen";
 
 let activeProject = 2;
 let toastTimer;
@@ -430,6 +430,7 @@ function enforceMockupInteraction() {
 
   if (
     runtime?.modelVisible &&
+    heroMockup?.dataset.screenTexture &&
     screensReady &&
     runtime?.animations?.length &&
     runtime?.controls &&
@@ -499,6 +500,7 @@ function configureMockupInteraction() {
 
 function waitForMockup() {
   mockupReady = false;
+  heroMockup?.removeAttribute("data-screen-texture");
   mockupIntroStarted = false;
   window.clearTimeout(mockupIntroPrepareTimer);
   mockupIntroPrepareTimer = undefined;
