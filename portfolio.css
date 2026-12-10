@@ -688,7 +688,7 @@ video {
   letter-spacing: 0.09em;
 }
 
-.hero.is-past-cover .hero-sticky {
+.hero.is-past-cover {
   visibility: hidden;
 }
 
