@@ -81,7 +81,6 @@ function syncStagePlayback() {
     stageVideos.forEach(video => video.pause());
     return;
   }
-  if (stageVideos.some(video => video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) return;
   for (const video of stageVideos) {
     if (video.paused) video.play().catch(() => {});
   }
@@ -359,6 +358,7 @@ function prepareReaction() {
   if (!nextReaction) {
     const action = reactionActions[Math.floor(Math.random() * reactionActions.length)];
     const image = new Image();
+    image.fetchPriority = "high";
     image.src = action.src;
     nextReaction = { action, image };
   }
