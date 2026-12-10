@@ -3332,6 +3332,19 @@ body.is-about-open {
   background: transparent;
 }
 
+.resume-section.is-visible #resumeLanyard:not(.has-card)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50%;
+  aspect-ratio: 1440 / 2108;
+  transform: translate(-50%, -50%);
+  border-radius: 5%;
+  background: center / contain no-repeat url("./assets/portfolio/resume-portrait-2026.jpg");
+  pointer-events: none;
+}
+
 .resume-lanyard .lanyard-wrapper,
 #resumeLanyard canvas {
   background: transparent !important;
