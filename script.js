@@ -73,7 +73,33 @@ let sealActionRequest = 0;
 
 sceneTotal.textContent = String(scenes.length).padStart(2, "0");
 
-sealFrame.src = sealActions[activeAction].poster;
+const stageVideos = [padVideo, phoneVideo];
+let stageVisible = false;
+
+function syncStagePlayback() {
+  if (!stageVisible || document.hidden) {
+    stageVideos.forEach(video => video.pause());
+    return;
+  }
+  if (stageVideos.some(video => video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) return;
+  for (const video of stageVideos) {
+    if (video.paused) video.play().catch(() => {});
+  }
+}
+const stageObserver = new IntersectionObserver(([entry]) => {
+  stageVisible = entry.isIntersecting;
+  syncStagePlayback();
+});
+stageObserver.observe(deviceComposition);
+stageVideos.forEach(video => video.addEventListener("canplay", syncStagePlayback));
+document.addEventListener("visibilitychange", syncStagePlayback);
+
+// Both crops show one scene. Correct a visible drift if one decoder buffered longer.
+padVideo.addEventListener("timeupdate", () => {
+  if (padVideo.paused || phoneVideo.paused || phoneVideo.seeking || !Number.isFinite(padVideo.duration)) return;
+  const offset = Math.abs(padVideo.currentTime - phoneVideo.currentTime);
+  if (Math.min(offset, padVideo.duration - offset) > 0.1) phoneVideo.currentTime = padVideo.currentTime;
+});
 
 function setLazySealState(image, shouldAnimate) {
   const nextSource = shouldAnimate ? image.dataset.animationSrc : image.dataset.posterSrc;
@@ -232,7 +258,7 @@ function setScene(index) {
   sceneIndex.textContent = String(activeScene + 1).padStart(2, "0");
   sceneName.textContent = scene.name;
 
-  [padVideo, phoneVideo].forEach((video) => {
+  stageVideos.forEach((video) => {
     const source = video.querySelector("source");
     if (source?.getAttribute("src") === scene.src) return;
     video.pause();
@@ -243,9 +269,8 @@ function setScene(index) {
     }
     video.currentTime = 0;
     video.load();
-    video.addEventListener("loadedmetadata", () => playVideo(video), { once: true });
-    playVideo(video);
   });
+  syncStagePlayback();
   queueVideoAlignmentUpdate();
 
   document.querySelectorAll(".scene-dot").forEach((dot, dotIndex) => {
@@ -267,32 +292,41 @@ function moveScene(direction) {
   }, 1300);
 }
 
-function showSealAction(action, temporary = false) {
+function showSealAction(action, reactionImage) {
   window.clearTimeout(reactionTimer);
   const requestId = ++sealActionRequest;
-  if (action.poster) sealFrame.src = action.poster;
-  sealFrame.alt = `${action.name}海豹动作`;
-  const animation = new Image();
-  let activated = false;
-  const activate = () => {
-    if (activated || requestId !== sealActionRequest) return;
-    activated = true;
+  if (!reactionImage) {
+    // Native animated WebP can paint complete frames while later frames are arriving.
+    sealFrame.alt = `${action.name}海豹动作`;
+    sealFrame.onerror = () => {
+      sealFrame.onerror = null;
+      if (action.poster) sealFrame.src = action.poster;
+    };
     sealFrame.src = action.src;
-    if (!temporary) return;
-    reactionTimer = window.setTimeout(() => {
-      isReacting = false;
-      showSealAction(sealActions[activeAction]);
-    }, Math.round(action.frames * 1000 / 24));
-  };
-  animation.addEventListener("load", activate, { once: true });
-  animation.addEventListener("error", () => {
-    if (temporary && requestId === sealActionRequest) {
+    return;
+  }
+
+  // A reaction plays once. Start its return timer only when the full clip is available.
+  const restore = () => {
+    if (requestId === sealActionRequest) {
       isReacting = false;
       showSealAction(sealActions[activeAction]);
     }
-  }, { once: true });
-  animation.src = action.src;
-  if (animation.complete && animation.naturalWidth) activate();
+  };
+  const playReaction = () => {
+    if (requestId !== sealActionRequest) return;
+    sealFrame.alt = `${action.name}海豹动作`;
+    sealFrame.onerror = restore;
+    sealFrame.src = action.src;
+    reactionTimer = window.setTimeout(restore, Math.round(action.frames * 1000 / 24));
+  };
+  if (reactionImage.complete) {
+    if (reactionImage.naturalWidth) playReaction();
+    else restore();
+  } else {
+    reactionImage.addEventListener("load", playReaction, { once: true });
+    reactionImage.addEventListener("error", restore, { once: true });
+  }
 }
 
 function setAction(index) {
@@ -320,10 +354,23 @@ sealActions.forEach((action, index) => {
 nextScene.onclick = () => moveScene(1);
 previousWorldScene?.addEventListener("click", () => setWorldScene(activeWorldScene - 1));
 nextWorldScene?.addEventListener("click", () => setWorldScene(activeWorldScene + 1));
+let nextReaction;
+function prepareReaction() {
+  if (!nextReaction) {
+    const action = reactionActions[Math.floor(Math.random() * reactionActions.length)];
+    const image = new Image();
+    image.src = action.src;
+    nextReaction = { action, image };
+  }
+  return nextReaction;
+}
+teaseSeal.addEventListener("pointerenter", prepareReaction);
+teaseSeal.addEventListener("focus", prepareReaction);
 teaseSeal.addEventListener("click", () => {
-  const reaction = reactionActions[Math.floor(Math.random() * reactionActions.length)];
+  const { action, image } = prepareReaction();
+  nextReaction = undefined;
   isReacting = true;
-  showSealAction(reaction, true);
+  showSealAction(action, image);
   teaseSeal.classList.remove("is-clicking");
   void teaseSeal.offsetWidth;
   teaseSeal.classList.add("is-clicking");

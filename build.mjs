@@ -34,5 +34,14 @@ for (const file of readdirSync(".")) {
     html = html.replace(deferred[0][0], '<script defer src="./' + name + '"></script>');
     for (const match of deferred.slice(1)) html = html.replace(match[0], "");
   }
+  if (file === "seal.html") {
+    const revisions = new Map();
+    html = html.replace(/\.\/assets\/seal\/animated\/[a-z-]+\.webp/g, path => {
+      if (!revisions.has(path)) {
+        revisions.set(path, createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12));
+      }
+      return path + "?rev=" + revisions.get(path);
+    });
+  }
   writeFileSync(join(output, file), html);
 }
