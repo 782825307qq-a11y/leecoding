@@ -14,10 +14,17 @@
     <link rel="stylesheet" href="./nav-overrides.css?v=20260906-5" />
     <link rel="stylesheet" href="./mobile-viewport.css?v=20260915-mobile-blend-1" />
     <link rel="preload" as="image" fetchpriority="high" href="./assets/portfolio/mckp/mobile-hero-poster.webp?v=20260910-2" />
-    <link rel="preload" href="./assets/portfolio/mckp/scene.glb" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
-    <link rel="preload" href="./assets/portfolio/mckp/mckp-player.js?v=20260826-1" as="script" fetchpriority="high" media="(pointer: fine)" />
-    <link rel="preload" href="./assets/portfolio/mckp/scene.json?v=20260907-lossless-2" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
     <script src="./mobile-viewport.js?v=20260914-mobile-return-2"></script>
+    <template id="modelPreloads">
+      <link rel="preload" href="./assets/portfolio/mckp/scene.glb" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
+      <link rel="preload" href="./assets/portfolio/mckp/mckp-player.js?v=20260826-1" as="script" fetchpriority="high" media="(pointer: fine)" />
+      <link rel="preload" href="./assets/portfolio/mckp/scene.json?v=20260907-lossless-2" as="fetch" crossorigin="anonymous" media="(pointer: fine)" />
+    </template>
+    <script>
+      if (!window.portfolioTouchLayout && !["#profile", "#work", "#contact"].includes(location.hash)) {
+        document.head.append(document.getElementById("modelPreloads").content);
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#profile">跳至主要内容</a>
@@ -68,6 +75,15 @@
             >
               <source data-src="./assets/portfolio/mckp/mobile-hero-model.mp4?v=20260910-2" type="video/mp4" />
             </video>
+            <script>
+              if (window.portfolioTouchLayout && !history.state?.leeCodingProjectReturn) {
+                const intro = document.getElementById("mobileHeroVideo");
+                const source = intro.querySelector("source");
+                source.src = source.dataset.src;
+                source.removeAttribute("data-src");
+                intro.play().catch(() => {});
+              }
+            </script>
             <div class="mockup-skeleton" aria-hidden="true">
               <img class="mockup-poster" src="./assets/portfolio/mckp/mobile-hero-poster.webp?v=20260910-2" alt="" />
               <span class="skeleton-screen"></span>

@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Lufga Portfolio";
-  src: url("./assets/portfolio/fonts/lufga-medium.ttf") format("truetype");
+  src: url("./assets/portfolio/fonts/lufga-medium-9504845001.woff2") format("woff2"), url("./assets/portfolio/fonts/lufga-medium.ttf") format("truetype");
   font-style: normal;
   font-weight: 600;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: "Abhaya Libre Portfolio";
-  src: url("./assets/portfolio/fonts/abhaya-libre-extrabold.ttf") format("truetype");
+  src: url("./assets/portfolio/fonts/abhaya-libre-extrabold-ee575f8bbd.woff2") format("woff2"), url("./assets/portfolio/fonts/abhaya-libre-extrabold.ttf") format("truetype");
   font-style: normal;
   font-weight: 800;
   font-display: swap;
@@ -1155,6 +1155,12 @@ video {
   border: 0.8474cqi solid #ffffff;
   border-radius: 5.931cqi;
   background: #ffffff;
+}
+
+.projects-section.is-prepared .project-card-image:not(.has-original) {
+  background-image: var(--card-preview);
+  background-position: var(--image-position, center);
+  background-size: cover;
 }
 
 .project-card img {

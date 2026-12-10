@@ -4,6 +4,7 @@ const projects = [
     title: "精品就业班 · UI / 工作流",
     label: "精品就业班-UI/工作流",
     image: "./assets/portfolio/figma-directory/employment-workflow-20260902.webp",
+    preview: "./assets/portfolio/figma-directory/employment-workflow-20260902-preview.webp",
     href: "./case.html?project=employment&rev=20260915-mobile-blend-1",
     status: "live",
     tint: "rgba(221, 225, 255, 0.94)",
@@ -13,6 +14,7 @@ const projects = [
     title: "海豹上岸游记 · 活动体系",
     label: "海豹上岸游记-活动体系",
     image: "./assets/portfolio/figma-directory/seal-campaign-20260902.webp",
+    preview: "./assets/portfolio/figma-directory/seal-campaign-20260902-preview.webp",
     href: "./seal.html?v=20260915-mobile-blend-1",
     status: "live",
     tint: "rgba(255, 250, 217, 0.95)",
@@ -22,6 +24,7 @@ const projects = [
     title: "智能音箱 · IP 与成长体系",
     label: "智能音箱-IP与成长体系",
     image: "./assets/portfolio/figma-directory/smart-speaker-growth-20260902.webp",
+    preview: "./assets/portfolio/figma-directory/smart-speaker-growth-20260902-preview.webp",
     href: "./case.html?project=speaker&rev=20260915-mobile-blend-1",
     status: "live",
     tint: "rgba(194, 243, 255, 0.98)",
@@ -32,6 +35,7 @@ const projects = [
     title: "悟牛 APP · 0 到 1 K12",
     label: "悟牛APP- 0到1K12",
     image: "./assets/portfolio/figma-directory/k12-app-20260902.webp",
+    preview: "./assets/portfolio/figma-directory/k12-app-20260902-preview.webp",
     href: "./case.html?project=wuniu&rev=20260915-mobile-blend-1",
     status: "live",
     tint: "rgba(213, 255, 213, 0.97)",
@@ -57,6 +61,27 @@ const coverArt = document.querySelector("#coverArt");
 const coverBackgroundVideo = document.querySelector(".cover-background-video");
 const coverRings = [...document.querySelectorAll(".cover-ring")];
 const chapterWipes = [...document.querySelectorAll(".chapter-wipe")];
+const storySections = [resumeSection, projectsSection, contactSection];
+const sectionPositions = new Map();
+let heroStart = 0;
+let heroTravel = 1;
+function measureSections() {
+  heroStart = heroSection.offsetTop;
+  heroTravel = Math.max(1, heroSection.offsetHeight - storyViewportHeight());
+  const scrollY = window.scrollY;
+  for (const section of storySections) {
+    const bounds = section.getBoundingClientRect();
+    sectionPositions.set(section, { top: bounds.top + scrollY, bottom: bounds.bottom + scrollY });
+  }
+}
+measureSections();
+const sectionResize = new ResizeObserver(() => {
+  measureSections();
+  scheduleHeroStory();
+  scheduleChapterWipes();
+  updateActiveNavigation();
+});
+[heroSection, ...storySections].forEach((section) => sectionResize.observe(section));
 const mockupFallback = document.querySelector("#mockupFallback");
 const retryMockup = document.querySelector("#retryMockup");
 const projectFan = document.querySelector("#projectFan");
@@ -303,6 +328,10 @@ function activateMobileHeroVideo() {
     delete source.dataset.src;
     mobileHeroVideo.load();
   }
+  if (mobileHeroVideo.ended) {
+    mockupShell?.setAttribute("data-intro-state", "video-static");
+    return true;
+  }
   mockupShell?.setAttribute("data-intro-state", "video-playing");
   mobileHeroVideo.addEventListener("ended", () => {
     mockupShell?.setAttribute("data-intro-state", "video-static");
@@ -539,8 +568,20 @@ retryMockup?.addEventListener("click", () => {
 if (window.portfolioTouchLayout) {
   activateMobileHeroVideo();
 } else if (location.protocol === "http:" || location.protocol === "https:") {
-  prepareLocalMockupRecord();
-  loadMockupPlayer();
+  const startModel = () => {
+    prepareLocalMockupRecord();
+    loadMockupPlayer();
+  };
+  if (["#profile", "#work", "#contact"].includes(location.hash)) {
+    const nearHero = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearHero.disconnect();
+      startModel();
+    });
+    nearHero.observe(mockupShell);
+  } else {
+    startModel();
+  }
 } else {
   mockupShell?.classList.add("is-static-fallback");
   if (heroMockup) heroMockup.hidden = true;
@@ -652,11 +693,9 @@ function updateHeroStory() {
     return;
   }
 
-  const heroTop = heroSection.offsetTop;
   const viewportHeight = storyViewportHeight();
-  const heroTravel = Math.max(1, heroSection.offsetHeight - viewportHeight);
-  const targetProgress = clamp((window.scrollY - heroTop) / heroTravel);
-  if (targetProgress > 0.01) prepareCoverBackgroundVideo();
+  const targetProgress = clamp((window.scrollY - heroStart) / heroTravel);
+  if (targetProgress > 0.01 && window.scrollY < heroStart + heroTravel + viewportHeight) prepareCoverBackgroundVideo();
   const navShouldCollapse = targetProgress > 0.055;
   navFluidButton?.classList.toggle("is-collapsed", navShouldCollapse);
   if (!navShouldCollapse) navFluidButton?.classList.remove("is-expanded");
@@ -747,9 +786,8 @@ function updateChapterWipes() {
   const viewportHeight = Math.max(1, storyViewportHeight());
 
   chapterWipes.forEach((wipe) => {
-    const nextSection = document.querySelector(wipe.dataset.nextSection);
-    if (!nextSection) return;
-    const nextTop = nextSection.getBoundingClientRect().top;
+    const nextSection = wipe.dataset.nextSection === "#work" ? projectsSection : contactSection;
+    const nextTop = sectionPositions.get(nextSection).top - window.scrollY;
     const rawProgress = clamp((viewportHeight - nextTop) / (viewportHeight * 0.72));
     const progress = reduceMotion.matches ? Number(rawProgress >= 0.72) : smoothstep(0, 1, rawProgress);
     const mistOpacity = reduceMotion.matches ? 0 : Math.sin(progress * Math.PI) * 0.92;
@@ -797,13 +835,16 @@ const finishMockupDrag = () => {
 
 mockupShell?.addEventListener("pointerup", finishMockupDrag);
 mockupShell?.addEventListener("pointercancel", finishMockupDrag);
-window.addEventListener("scroll", scheduleHeroStory, { passive: true });
+if (!window.portfolioTouchLayout) {
+  window.addEventListener("scroll", scheduleHeroStory, { passive: true });
+  window.addEventListener("scroll", scheduleChapterWipes, { passive: true });
+}
+window.addEventListener("resize", measureSections);
 window.addEventListener("resize", scheduleHeroStory);
 window.addEventListener("pageshow", scheduleHeroStory);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && window.scrollY < storyViewportHeight() && mockupScreenWasAway) scheduleHeroStory();
 });
-window.addEventListener("scroll", scheduleChapterWipes, { passive: true });
 window.addEventListener("resize", scheduleChapterWipes);
 window.addEventListener("pageshow", scheduleChapterWipes);
 scheduleHeroStory();
@@ -811,11 +852,11 @@ scheduleChapterWipes();
 
 coverWindow?.addEventListener("pointermove", (event) => {
   if (reduceMotion.matches || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || !coverArt) return;
-  const bounds = coverWindow.getBoundingClientRect();
-  const x = clamp((event.clientX - bounds.left) / bounds.width, 0, 1) - 0.5;
-  const y = clamp((event.clientY - bounds.top) / bounds.height, 0, 1) - 0.5;
   window.cancelAnimationFrame(coverPointerFrame);
   coverPointerFrame = window.requestAnimationFrame(() => {
+    const bounds = coverWindow.getBoundingClientRect();
+    const x = clamp((event.clientX - bounds.left) / bounds.width, 0, 1) - 0.5;
+    const y = clamp((event.clientY - bounds.top) / bounds.height, 0, 1) - 0.5;
     coverArt.style.setProperty("--pointer-x", `${x * 10}px`);
     coverArt.style.setProperty("--pointer-y", `${y * 7}px`);
     coverArt.style.setProperty("--pointer-rx", `${y * -1.1}deg`);
@@ -824,6 +865,7 @@ coverWindow?.addEventListener("pointermove", (event) => {
 });
 
 coverWindow?.addEventListener("pointerleave", () => {
+  window.cancelAnimationFrame(coverPointerFrame);
   if (!coverArt) return;
   coverArt.style.setProperty("--pointer-x", "0px");
   coverArt.style.setProperty("--pointer-y", "0px");
@@ -948,6 +990,12 @@ function updateProjectCards({ bounce = false } = {}) {
   projectCta?.setAttribute("aria-label", `了解项目：${projects[activeProject].title}`);
 }
 
+projectFan?.addEventListener("load", (event) => {
+  if (event.target.matches(".project-card-image img")) {
+    event.target.parentElement.classList.add("has-original");
+  }
+}, true);
+
 function renderProjects() {
   if (!projectFan) return;
   projectFan.classList.add("is-entry-pending");
@@ -959,7 +1007,7 @@ function renderProjects() {
             <b>${project.number}</b>
             <strong>${project.label}</strong>
           </span>
-          <span class="project-card-image">
+          <span class="project-card-image" style="--card-preview:url('${project.preview}')">
             <img src="${project.image}" loading="lazy" decoding="async" alt="${project.title} 项目视觉" draggable="false" />
           </span>
         </button>`,
@@ -1147,7 +1195,9 @@ document.querySelectorAll('a[href="#top"]').forEach((link) => {
 function setActiveNavigation(activeIndex) {
   if (!navLinksContainer) return;
   const hasActiveSection = activeIndex >= 0;
-  navLinksContainer.dataset.activeSection = hasActiveSection ? String(activeIndex) : "none";
+  const section = hasActiveSection ? String(activeIndex) : "none";
+  if (navLinksContainer.dataset.activeSection === section) return;
+  navLinksContainer.dataset.activeSection = section;
   if (hasActiveSection) navLinksContainer.style.setProperty("--nav-index", String(activeIndex));
 
   sectionNavLinks.forEach((link, index) => {
@@ -1157,16 +1207,12 @@ function setActiveNavigation(activeIndex) {
 }
 
 function updateActiveNavigation() {
-  const sections = [resumeSection, projectsSection, contactSection];
-  const marker = storyViewportHeight() * 0.36;
+  const marker = window.scrollY + storyViewportHeight() * 0.36;
   let activeIndex = -1;
-
-  sections.forEach((section, index) => {
-    if (!section) return;
-    const bounds = section.getBoundingClientRect();
-    if (bounds.top <= marker && bounds.bottom > marker) activeIndex = index;
+  storySections.forEach((section, index) => {
+    const { top, bottom } = sectionPositions.get(section);
+    if (top <= marker && bottom > marker) activeIndex = index;
   });
-
   setActiveNavigation(activeIndex);
 }
 
