@@ -55,5 +55,14 @@ for (const file of readdirSync(".")) {
     html = html.replace(deferred[0][0], '<script defer src="./' + name + '"></script>');
     for (const match of deferred.slice(1)) html = html.replace(match[0], "");
   }
+  if (file === "seal.html") {
+    // Queue secondary artwork after the two stage videos. Keep native posters without JS.
+    html = html.replace("</head>", '<noscript><style>img[data-animation-src]{display:none}</style></noscript></head>');
+    html = html.replace(/<img\b[^>]* data-animation-src="[^"]+"[^>]*>/g, image => {
+      const deferred = image.replace(/ src="[^"]+"/, "");
+      const fallback = image.replace(/ data-(?:animation|poster)-src="[^"]+"/g, "");
+      return deferred + "<noscript>" + fallback + "</noscript>";
+    });
+  }
   writeFileSync(join(output, file), versionMedia(html));
 }

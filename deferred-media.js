@@ -33,7 +33,12 @@
       } else target.pause();
     });
   });
-  videos.forEach(video => { prepare.observe(video); playback.observe(video); });
+  const observeVideos = () => videos.forEach(video => { prepare.observe(video); playback.observe(video); });
+  if (document.querySelector(".device-composition")) {
+    document.addEventListener("seal-stage-ready", observeVideos, { once: true });
+  } else {
+    observeVideos();
+  }
   document.addEventListener('visibilitychange', () => {
     videos.filter(video => video.hasAttribute('data-autoplay')).forEach(video => {
       if (!document.hidden && visible.has(video)) video.play().catch(() => {});

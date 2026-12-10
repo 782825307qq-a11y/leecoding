@@ -112,7 +112,6 @@ const sealAnimationVisibility = new IntersectionObserver((entries) => {
   });
 }, { rootMargin: "160px 0px" });
 
-lazyAnimatedSeals.forEach((image) => sealAnimationVisibility.observe(image));
 
 document.addEventListener("visibilitychange", () => {
   lazyAnimatedSeals.forEach((image) => {
@@ -198,7 +197,7 @@ function startLoadingSequence() {
   const ready = Promise.all([waitForVideoReady(padVideo), waitForVideoReady(phoneVideo), waitForSealReady()]);
   let timeout;
   const deadline = new Promise((resolve) => { timeout = window.setTimeout(resolve, 3000); });
-  Promise.race([ready, deadline]).then(async () => {
+  return Promise.race([ready, deadline]).then(async () => {
     window.clearTimeout(timeout);
     await waitForDeviceCompositionReady();
     window.clearInterval(progressTimer);
@@ -426,5 +425,11 @@ window.addEventListener(
 );
 
 setScene(0);
-setAction(0);
-startLoadingSequence();
+startLoadingSequence().then(() => {
+  if (!sealActionRequest) setAction(0);
+  lazyAnimatedSeals.forEach((image) => {
+    image.src = image.dataset.posterSrc;
+    sealAnimationVisibility.observe(image);
+  });
+  document.dispatchEvent(new Event("seal-stage-ready"));
+});
